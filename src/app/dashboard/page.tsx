@@ -64,7 +64,7 @@ export default async function DashboardPage() {
       </section>
 
       <section className="dashboard-section">
-        <div className="dashboard-section-heading"><div><div className="eyebrow">TRADING ACCESS</div><h2>Trading accounts</h2></div><span className="dashboard-record-count">{accounts.length} LINKED</span></div>
+        <div className="dashboard-section-heading"><div><div className="eyebrow">TRADING ACCESS</div><h2>Trading accounts</h2></div><div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}><span className="dashboard-record-count">{accounts.length} LINKED</span><Link className="primary-button" href="/api/deriv/connect">{accounts.some((account) => account.provider === "Deriv") ? "Reconnect Deriv" : "Connect Deriv"}</Link></div></div>
         {accounts.length ? <div className="dashboard-record-list">{accounts.map((account) => <article className="dashboard-record" key={account.id}><div><strong>{account.provider}</strong><small>{readableStatus(account.account_type)} account · {account.currency}</small></div><span className={account.status === "active" ? "record-status active" : "record-status"}>{readableStatus(account.status)}</span></article>)}</div> : <div className="dashboard-empty"><Clock3 size={18}/><div><strong>No trading account connected</strong><p>Your provider account will appear here after a verified connection is established.</p></div></div>}
       </section>
 
