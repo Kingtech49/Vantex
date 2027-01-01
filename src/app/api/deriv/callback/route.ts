@@ -127,9 +127,9 @@ export async function GET(request: NextRequest) {
         user_id: user.id,
         provider: "Deriv",
         provider_account_id: accountId,
-        account_type: raw.account_type || "unknown",
+        account_type: String(raw.account_type || "").toLowerCase().includes("demo") ? "demo" : "live",
         currency: raw.currency || "USD",
-        status: raw.status || "active",
+        status: ["pending", "active", "suspended", "closed"].includes(String(raw.status || "").toLowerCase()) ? String(raw.status).toLowerCase() : "active",
       };
       const { data: existing } = await accountTable.select("id")
         .eq("user_id", user.id).eq("provider", "Deriv")
