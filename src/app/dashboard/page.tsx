@@ -29,7 +29,7 @@ export default async function DashboardPage() {
     ]);
 
   const profile = profileResult.data as { display_name: string | null; country_code: string | null; timezone: string | null } | null;
-  const kyc = kycResult.data;
+  const kyc = kycResult.data as { status: string; submitted_at: string } | null;
   const funding = fundingResult.data ?? [];
   const accounts = accountsResult.data ?? [];
   const trades = tradesResult.data ?? [];
