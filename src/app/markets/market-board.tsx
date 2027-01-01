@@ -40,6 +40,7 @@ export default function MarketBoard() {
     let socket: WebSocket | null = null;
     let cancelled = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
     let retry = 0;
 
     async function connect() {
@@ -53,16 +54,21 @@ export default function MarketBoard() {
         socket = new WebSocket(`wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(configData.appId)}`);
         socket.onopen = () => {
           retry = 0;
-          setConnection("live");
-          socket?.send(JSON.stringify({ active_symbols: "brief", product_type: "basic" }));
+          setConnection("connecting");
+          socket?.send(JSON.stringify({ active_symbols: "brief", product_type: "basic", req_id: 1 }));
+          heartbeat = setInterval(() => {
+            if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ ping: 1 }));
+          }, 30000);
         };
         socket.onmessage = (event) => {
           let message: DerivMessage;
           try { message = JSON.parse(event.data); } catch { return; }
           if (message.error) {
+            setConnection("error");
             setError(message.error.message || "Deriv market feed returned an error.");
             return;
           }
+          if (message.active_symbols || message.tick) setConnection("live");
           if (Array.isArray(message.active_symbols)) {
             const available = message.active_symbols as SymbolRow[];
             setSymbols(available);
@@ -78,9 +84,11 @@ export default function MarketBoard() {
           setConnection("error");
           setError("Unable to reach the Deriv market feed. Please retry.");
         };
-        socket.onclose = () => {
+        socket.onclose = (event) => {
+          if (heartbeat) clearInterval(heartbeat);
           if (cancelled) return;
           setConnection("offline");
+          setError(`Deriv closed the market connection (code ${event.code}${event.reason ? `: ${event.reason}` : ""}). Reconnecting…`);
           reconnectTimer = setTimeout(connect, Math.min(15000, 1500 * (retry + 1)));
           retry += 1;
         };
@@ -95,6 +103,7 @@ export default function MarketBoard() {
     return () => {
       cancelled = true;
       if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (heartbeat) clearInterval(heartbeat);
       socket?.close();
     };
   }, [refreshKey]);
