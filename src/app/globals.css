@@ -122,3 +122,22 @@ footer .brand-mark{width:25px;height:25px;font-size:15px}
 .dashboard-footer{margin-top:65px}
 .dashboard-footer a{display:flex;align-items:center;gap:7px;color:var(--accent)}
 @media(max-width:760px){.auth-shell,.dashboard-shell{padding:0 20px}.auth-header,.dashboard-header{height:68px}.auth-layout{grid-template-columns:1fr;gap:32px;padding:50px 0}.auth-intro h1{font-size:49px}.auth-promise{margin-top:22px}.auth-card{padding:22px}.auth-footer{margin-top:25px}.dashboard-welcome{padding:55px 0 30px}.dashboard-grid{grid-template-columns:1fr}.dashboard-footer{margin-top:45px;align-items:flex-start;flex-direction:column}.dashboard-user{font-size:10px}}
+
+
+/* Data-backed account workspace */
+.dashboard-section{margin-top:34px}
+.dashboard-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:14px}
+.dashboard-section-heading .eyebrow{margin-bottom:7px}
+.dashboard-section-heading h2{font:600 22px 'Space Grotesk',sans-serif;letter-spacing:-.7px;margin:0}
+.dashboard-record-count{font-size:8px;letter-spacing:1.1px;color:#8294a8}
+.dashboard-record-list{display:grid;gap:8px}
+.dashboard-record{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px 17px;background:var(--surface);border:1px solid var(--line);border-radius:7px;min-width:0}
+.dashboard-record>div{display:grid;gap:6px;min-width:0}
+.dashboard-record strong{font:600 12px 'Space Grotesk',sans-serif;overflow-wrap:anywhere}
+.dashboard-record small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.record-status{flex:0 0 auto;padding:6px 9px;border:1px solid #d5f36a44;border-radius:4px;color:#d5f36a;font-size:9px}
+.record-status.active{border-color:#4dd8c855;color:var(--accent)}
+.dashboard-empty{display:flex;align-items:flex-start;gap:12px;padding:19px;background:var(--surface);border:1px dashed #35475b;border-radius:7px;color:var(--accent)}
+.dashboard-empty strong{font:600 12px 'Space Grotesk',sans-serif;color:var(--text)}
+.dashboard-empty p{font-size:10px;line-height:1.6;color:var(--muted);margin:6px 0 0}
+@media(max-width:760px){.dashboard-section{margin-top:28px}.dashboard-section-heading h2{font-size:19px}.dashboard-record{padding:13px}.dashboard-user{gap:6px}.dashboard-user svg:first-child{display:none}}
