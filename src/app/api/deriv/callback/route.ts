@@ -97,10 +97,33 @@ export async function GET(request: NextRequest) {
       : accountsPayload.data && typeof accountsPayload.data === "object"
         ? [accountsPayload.data]
         : [];
+    type AccountRow = {
+      user_id: string;
+      provider: string;
+      provider_account_id: string;
+      account_type: string;
+      currency: string;
+      status: string;
+    };
+    type QueryResponse = { error: { message: string } | null };
+    type FilterQuery = {
+      eq: (column: string, value: string) => FilterQuery;
+      then: PromiseLike<QueryResponse>["then"];
+    };
+    type SelectQuery = {
+      eq: (column: string, value: string) => SelectQuery;
+      maybeSingle: () => Promise<{ data: { id: string } | null; error: { message: string } | null }>;
+    };
+    const accountTable = supabase.from("trading_accounts") as unknown as {
+      select: (columns: string) => SelectQuery;
+      update: (values: AccountRow) => FilterQuery;
+      insert: (values: AccountRow) => Promise<QueryResponse>;
+    };
+
     for (const raw of rawAccounts as DerivAccount[]) {
       const accountId = raw.account_id || raw.loginid;
       if (!accountId) continue;
-      const row = {
+      const row: AccountRow = {
         user_id: user.id,
         provider: "Deriv",
         provider_account_id: accountId,
@@ -108,16 +131,15 @@ export async function GET(request: NextRequest) {
         currency: raw.currency || "USD",
         status: raw.status || "active",
       };
-      const { data: existing } = await supabase.from("trading_accounts")
-        .select("id").eq("user_id", user.id).eq("provider", "Deriv")
+      const { data: existing } = await accountTable.select("id")
+        .eq("user_id", user.id).eq("provider", "Deriv")
         .eq("provider_account_id", accountId).maybeSingle();
-      const existingId = (existing as unknown as { id: string } | null)?.id;
-      if (existingId) {
-        const { error: updateError } = await supabase.from("trading_accounts")
-          .update(row).eq("id", existingId).eq("user_id", user.id);
+      if (existing?.id) {
+        const { error: updateError } = await accountTable.update(row)
+          .eq("id", existing.id).eq("user_id", user.id);
         if (updateError) throw updateError;
       } else {
-        const { error: insertError } = await supabase.from("trading_accounts").insert(row);
+        const { error: insertError } = await accountTable.insert(row);
         if (insertError) throw insertError;
       }
     }
