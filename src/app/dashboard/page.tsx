@@ -47,6 +47,7 @@ export default async function DashboardPage() {
         <div className="eyebrow">ACCOUNT WORKSPACE</div>
         <h1>Welcome, <span>{displayName}.</span></h1>
         <p>Your personal VANTEX account overview. Information below is read from your secured account records.</p>
+        <div style={{ marginTop: 22 }}><Link className="primary-button" href="/markets"><CandlestickChart size={17}/> Open Markets</Link></div>
       </section>
 
       <section className="dashboard-status">
