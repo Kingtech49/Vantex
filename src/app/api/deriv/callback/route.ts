@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
     }
 
     const encrypted = encryptDerivToken(tokenData.access_token);
-    const { error: saveError } = await (supabase as any).from("deriv_connections").upsert({
+    const { error: saveError } = await supabase.from("deriv_connections").upsert({
       user_id: user.id,
       access_token_ciphertext: encrypted.ciphertext,
       access_token_iv: encrypted.iv,
