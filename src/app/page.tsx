@@ -20,7 +20,7 @@ export default function Home() {
           <a href="#platform">Platform</a>
           <a href="#security">Security</a>
         </nav>
-        <a className="top-cta" href="#platform">Explore platform <ArrowUpRight size={15} /></a>
+        <a className="top-cta" href="/auth">Sign in <ArrowUpRight size={15} /></a>
       </header>
 
       <section className="hero" id="markets">
@@ -29,7 +29,7 @@ export default function Home() {
           <h1>Trade with<br /><span>clarity.</span> Move with<br className="mobile-break" /> confidence.</h1>
           <p className="hero-description">A focused trading experience built to bring multiple markets, powerful analysis and account tools into one place.</p>
           <div className="hero-actions">
-            <a className="primary-button" href="#platform">Discover VANTEX <ArrowUpRight size={17} /></a>
+            <a className="primary-button" href="/auth">Open an account <ArrowUpRight size={17} /></a>
             <a className="secondary-button" href="#markets-list">Explore markets</a>
           </div>
           <div className="hero-footnote"><ShieldCheck size={15} /> Built with security and transparency in mind</div>
