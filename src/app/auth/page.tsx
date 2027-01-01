@@ -27,15 +27,32 @@ export default function AuthPage() {
     try {
       const supabase = createSupabaseBrowserClient();
       if (mode === "signin") {
-        const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        if (authError) throw authError;
+        const { data: signInData, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+        if (authError) {
+          if (authError.message.toLowerCase().includes("invalid login credentials")) {
+            throw new Error("The email or password does not match an existing VANTEX login. Your saved profile has not been deleted. Use “Forgot password?” to securely reset your password.");
+          }
+          if (authError.message.toLowerCase().includes("email not confirmed")) {
+            throw new Error("Please confirm your email address before signing in. Check your inbox for the VANTEX confirmation email.");
+          }
+          throw authError;
+        }
+        // Keep the permanent profile row attached to the authenticated Supabase user ID.
+        // Ignore conflicts so existing identity/profile details are never overwritten.
+        if (signInData.user) {
+          const { error: profileError } = await supabase.from("profiles").upsert(
+            { id: signInData.user.id },
+            { onConflict: "id", ignoreDuplicates: true }
+          );
+          if (profileError) console.error("VANTEX profile check failed:", profileError.message);
+        }
         const requestedNext = new URLSearchParams(window.location.search).get("next");
         const safeNext = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/dashboard";
         router.replace(safeNext);
         router.refresh();
       } else {
         const { data, error: authError } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: email.trim().toLowerCase(),
           password,
           options: { emailRedirectTo: window.location.origin + "/auth/callback" }
         });
