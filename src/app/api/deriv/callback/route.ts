@@ -111,9 +111,10 @@ export async function GET(request: NextRequest) {
       const { data: existing } = await supabase.from("trading_accounts")
         .select("id").eq("user_id", user.id).eq("provider", "Deriv")
         .eq("provider_account_id", accountId).maybeSingle();
-      if (existing?.id) {
+      const existingId = (existing as unknown as { id: string } | null)?.id;
+      if (existingId) {
         const { error: updateError } = await supabase.from("trading_accounts")
-          .update(row).eq("id", existing.id).eq("user_id", user.id);
+          .update(row).eq("id", existingId).eq("user_id", user.id);
         if (updateError) throw updateError;
       } else {
         const { error: insertError } = await supabase.from("trading_accounts").insert(row);
