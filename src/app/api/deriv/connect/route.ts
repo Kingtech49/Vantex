@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 const REDIRECT_URI = "https://vantex-kingtech49.vercel.app/api/deriv/callback";
 
 function base64url(value: Buffer) {
-  return value.toString("base64").replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return value.toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
 export async function GET(request: Request) {
