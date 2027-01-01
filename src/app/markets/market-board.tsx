@@ -13,6 +13,7 @@ type SymbolRow = {
   pip?: number;
 };
 type Tick = { quote: number; epoch: number; symbol: string };
+type DerivMessage = { error?: { message?: string }; active_symbols?: SymbolRow[]; tick?: Tick };
 type Category = "All" | "Forex" | "Synthetic Indices" | "Commodities";
 
 function categoryOf(item: SymbolRow): Category {
@@ -56,7 +57,7 @@ export default function MarketBoard() {
           socket?.send(JSON.stringify({ active_symbols: "brief", product_type: "basic" }));
         };
         socket.onmessage = (event) => {
-          let message: any;
+          let message: DerivMessage;
           try { message = JSON.parse(event.data); } catch { return; }
           if (message.error) {
             setError(message.error.message || "Deriv market feed returned an error.");
