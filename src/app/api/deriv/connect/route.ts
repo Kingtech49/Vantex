@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 const REDIRECT_URI = "https://vantex-kingtech49.vercel.app/api/deriv/callback";
 
 function base64url(value: Buffer) {
-  return value.toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+  return value.toString("base64").replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
 }
 
 export async function GET(request: Request) {
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/auth?next=/dashboard", request.url));
   }
 
-  const clientId = process.env.DERIV_APP_ID;
+  const clientId = process.env.DERIV_CLIENT_ID || process.env.DERIV_APP_ID;
   if (!clientId) {
     return NextResponse.redirect(new URL("/dashboard?deriv=configuration", request.url));
   }
