@@ -18,7 +18,7 @@ type SymbolRow = {
 };
 type Tick = { quote: number; epoch: number; symbol?: string; underlying_symbol?: string };
 type DerivMessage = { error?: { message?: string }; active_symbols?: SymbolRow[]; tick?: Tick };
-type Category = "All" | "Forex" | "Synthetic Indices" | "Commodities";
+type Category = "All" | "Forex" | "Synthetic Indices" | "Commodities" | "Crash & Boom" | "Volatility Indices";
 
 function symbolCode(item: SymbolRow) {
   return item.underlying_symbol || item.symbol || "";
@@ -29,7 +29,9 @@ function symbolName(item: SymbolRow) {
 }
 
 function categoryOf(item: SymbolRow): Category {
-  const value = `${item.market_display_name ?? item.market ?? ""} ${item.submarket_display_name ?? item.submarket ?? ""} ${item.subgroup ?? ""}`.toLowerCase();
+  const value = `${symbolName(item)} ${symbolCode(item)} ${item.market_display_name ?? item.market ?? ""} ${item.submarket_display_name ?? item.submarket ?? ""} ${item.subgroup ?? ""}`.toLowerCase();
+  if (value.includes("crash") || value.includes("boom")) return "Crash & Boom";
+  if (value.includes("volatility")) return "Volatility Indices";
   if (value.includes("forex") || value.includes("currency")) return "Forex";
   if (value.includes("synthetic") || value.includes("derived") || value.includes("random_index") || value.includes("continuous_index")) return "Synthetic Indices";
   if (value.includes("commodity") || value.includes("commodities")) return "Commodities";
@@ -124,7 +126,7 @@ export default function MarketBoard() {
         <div className={`market-connection ${connection}`}>{connection === "live" ? <Wifi size={15}/> : <WifiOff size={15}/>} {connection === "live" ? "FEED CONNECTED" : connection.toUpperCase()}</div>
       </div>
       <div className="market-tabs">
-        {(["All", "Forex", "Synthetic Indices", "Commodities"] as Category[]).map((item) => <button key={item} className={category === item ? "selected" : ""} onClick={() => setCategory(item)}>{item}</button>)}
+        {(["All", "Forex", "Synthetic Indices", "Commodities", "Crash & Boom", "Volatility Indices"] as Category[]).map((item) => <button key={item} className={category === item ? "selected" : ""} onClick={() => setCategory(item)}>{item}</button>)}
       </div>
       {error && <div className="market-error"><AlertCircle size={16}/>{error}</div>}
       {symbols.length === 0 ? <div className="market-loading"><Activity size={20}/><strong>{connection === "connecting" ? "Connecting to Deriv market feed…" : "Waiting for market instruments…"}</strong><span>Market prices will appear when the feed responds.</span></div> : (
