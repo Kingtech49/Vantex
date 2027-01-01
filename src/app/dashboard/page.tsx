@@ -28,7 +28,7 @@ export default async function DashboardPage() {
       supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null),
     ]);
 
-  const profile = profileResult.data;
+  const profile = profileResult.data as { display_name: string | null; country_code: string | null; timezone: string | null } | null;
   const kyc = kycResult.data;
   const funding = fundingResult.data ?? [];
   const accounts = accountsResult.data ?? [];
