@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowUpRight, BarChart3, CandlestickChart, ShieldCheck, Wallet, Zap } from "lucide-react";
 
 const capabilities = [
@@ -11,10 +12,10 @@ export default function Home() {
   return (
     <main className="site-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="VANTEX home">
+        <Link className="brand" href="/" aria-label="VANTEX home">
           <span className="brand-mark">V</span>
           <span>VANTEX</span>
-        </a>
+        </Link>
         <nav className="nav-links" aria-label="Main navigation">
           <a href="#markets">Markets</a>
           <a href="#platform">Platform</a>
@@ -71,7 +72,7 @@ export default function Home() {
 
       <section className="security-section" id="security"><div className="security-icon"><Zap size={22} /></div><div><div className="eyebrow">BUILT RESPONSIBLY</div><h2>Trust is part of the product.</h2><p>Real account balances and trade execution will only be enabled after provider integration, security controls and end-to-end verification are complete.</p></div></section>
 
-      <footer><a className="brand" href="/"><span className="brand-mark">V</span><span>VANTEX</span></a><span>© {new Date().getFullYear()} VANTEX. All rights reserved.</span><span>Platform foundation · v0.1.0</span></footer>
+      <footer><Link className="brand" href="/"><span className="brand-mark">V</span><span>VANTEX</span></Link><span>© {new Date().getFullYear()} VANTEX. All rights reserved.</span><span>Platform foundation · v0.1.0</span></footer>
     </main>
   );
 }
