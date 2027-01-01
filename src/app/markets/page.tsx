@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, CandlestickChart, LayoutDashboard } from "lucide-react";
 import MarketBoard from "./market-board";
+import "./markets.css";
 
 export default function MarketsPage() {
   return (
