@@ -45,6 +45,39 @@ export type Database = {
         }
         Relationships: []
       }
+      deriv_connections: {
+        Row: {
+          access_token_ciphertext: string
+          access_token_iv: string
+          access_token_tag: string
+          created_at: string
+          expires_at: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          access_token_ciphertext: string
+          access_token_iv: string
+          access_token_tag: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_token_ciphertext?: string
+          access_token_iv?: string
+          access_token_tag?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       funding_requests: {
         Row: {
           admin_note: string | null
