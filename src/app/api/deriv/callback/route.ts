@@ -72,7 +72,17 @@ export async function GET(request: NextRequest) {
     }
 
     const encrypted = encryptDerivToken(tokenData.access_token);
-    const { error: saveError } = await supabase.from("deriv_connections").upsert({
+    const connectionStore = supabase.from("deriv_connections") as unknown as {
+      upsert: (values: {
+        user_id: string;
+        access_token_ciphertext: string;
+        access_token_iv: string;
+        access_token_tag: string;
+        expires_at: string;
+        updated_at: string;
+      }, options: { onConflict: string }) => Promise<{ error: { message: string } | null }>;
+    };
+    const { error: saveError } = await connectionStore.upsert({
       user_id: user.id,
       access_token_ciphertext: encrypted.ciphertext,
       access_token_iv: encrypted.iv,
