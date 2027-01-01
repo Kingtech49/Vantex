@@ -37,15 +37,6 @@ export default function AuthPage() {
           }
           throw authError;
         }
-        // Keep the permanent profile row attached to the authenticated Supabase user ID.
-        // Ignore conflicts so existing identity/profile details are never overwritten.
-        if (signInData.user) {
-          const { error: profileError } = await supabase.from("profiles").upsert(
-            { id: signInData.user.id },
-            { onConflict: "id", ignoreDuplicates: true }
-          );
-          if (profileError) console.error("VANTEX profile check failed:", profileError.message);
-        }
         const requestedNext = new URLSearchParams(window.location.search).get("next");
         const safeNext = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/dashboard";
         router.replace(safeNext);
