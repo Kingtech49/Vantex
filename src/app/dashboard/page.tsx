@@ -30,9 +30,9 @@ export default async function DashboardPage() {
 
   const profile = profileResult.data as { display_name: string | null; country_code: string | null; timezone: string | null } | null;
   const kyc = kycResult.data as { status: string; submitted_at: string } | null;
-  const funding = fundingResult.data ?? [];
-  const accounts = accountsResult.data ?? [];
-  const trades = tradesResult.data ?? [];
+  const funding = (fundingResult.data ?? []) as { id: string; direction: string; amount: number; currency: string; status: string; created_at: string }[];
+  const accounts = (accountsResult.data ?? []) as { id: string; provider: string; account_type: string; currency: string; status: string }[];
+  const trades = (tradesResult.data ?? []) as { id: string; symbol: string; status: string; profit_loss: number | null; currency: string | null; created_at: string }[];
   const unreadCount = unreadResult.count ?? 0;
   const displayName = profile?.display_name?.trim() || user.email?.split("@")[0] || "Trader";
 
