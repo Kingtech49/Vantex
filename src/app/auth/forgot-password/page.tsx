@@ -19,7 +19,7 @@ export default function ForgotPasswordPage() {
     try {
       const supabase = createSupabaseBrowserClient();
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: window.location.origin + "/auth/reset-password"
+        redirectTo: window.location.origin + "/auth/callback?next=/auth/reset-password"
       });
       if (resetError) throw resetError;
       setMessage("If an account exists for that email, a password reset link will be sent.");
