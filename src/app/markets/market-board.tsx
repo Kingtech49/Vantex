@@ -1,0 +1,122 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Activity, AlertCircle, RefreshCw, Wifi, WifiOff } from "lucide-react";
+
+type SymbolRow = {
+  symbol: string;
+  display_name: string;
+  market?: string;
+  market_display_name?: string;
+  submarket?: string;
+  submarket_display_name?: string;
+  pip?: number;
+};
+type Tick = { quote: number; epoch: number; symbol: string };
+type Category = "All" | "Forex" | "Synthetic Indices" | "Commodities";
+
+function categoryOf(item: SymbolRow): Category {
+  const value = `${item.market_display_name ?? item.market ?? ""} ${item.submarket_display_name ?? item.submarket ?? ""}`.toLowerCase();
+  if (value.includes("forex") || value.includes("currency")) return "Forex";
+  if (value.includes("synthetic") || value.includes("derived")) return "Synthetic Indices";
+  if (value.includes("commodity")) return "Commodities";
+  return "All";
+}
+
+function formatQuote(value: number, pip = 2) {
+  return new Intl.NumberFormat("en-US", { minimumFractionDigits: Math.min(Math.max(pip, 2), 8), maximumFractionDigits: Math.min(Math.max(pip, 2), 8) }).format(value);
+}
+
+export default function MarketBoard() {
+  const [symbols, setSymbols] = useState<SymbolRow[]>([]);
+  const [ticks, setTicks] = useState<Record<string, Tick>>({});
+  const [category, setCategory] = useState<Category>("All");
+  const [connection, setConnection] = useState<"connecting" | "live" | "offline" | "error">("connecting");
+  const [error, setError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    let socket: WebSocket | null = null;
+    let cancelled = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+    let retry = 0;
+
+    async function connect() {
+      setConnection("connecting");
+      setError("");
+      try {
+        const config = await fetch("/api/deriv/config", { cache: "no-store" });
+        const configData = await config.json();
+        if (!config.ok || !configData.appId) throw new Error(configData.error || "Market feed configuration unavailable.");
+        if (cancelled) return;
+        socket = new WebSocket(`wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(configData.appId)}`);
+        socket.onopen = () => {
+          retry = 0;
+          setConnection("live");
+          socket?.send(JSON.stringify({ active_symbols: "brief", product_type: "basic" }));
+        };
+        socket.onmessage = (event) => {
+          let message: any;
+          try { message = JSON.parse(event.data); } catch { return; }
+          if (message.error) {
+            setError(message.error.message || "Deriv market feed returned an error.");
+            return;
+          }
+          if (Array.isArray(message.active_symbols)) {
+            const available = message.active_symbols as SymbolRow[];
+            setSymbols(available);
+            const selected = available.filter((item) => categoryOf(item) !== "All").slice(0, 18);
+            for (const item of selected) socket?.send(JSON.stringify({ ticks: item.symbol, subscribe: 1 }));
+          }
+          if (message.tick?.symbol) {
+            const tick = message.tick as Tick;
+            setTicks((current) => ({ ...current, [tick.symbol]: tick }));
+          }
+        };
+        socket.onerror = () => {
+          setConnection("error");
+          setError("Unable to reach the Deriv market feed. Please retry.");
+        };
+        socket.onclose = () => {
+          if (cancelled) return;
+          setConnection("offline");
+          reconnectTimer = setTimeout(connect, Math.min(15000, 1500 * (retry + 1)));
+          retry += 1;
+        };
+      } catch (cause) {
+        if (!cancelled) {
+          setConnection("error");
+          setError(cause instanceof Error ? cause.message : "Market connection failed.");
+        }
+      }
+    }
+    connect();
+    return () => {
+      cancelled = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      socket?.close();
+    };
+  }, [refreshKey]);
+
+  const filtered = useMemo(() => symbols.filter((item) => category === "All" || categoryOf(item) === category), [symbols, category]);
+  const visible = filtered.slice(0, 60);
+
+  return (
+    <section className="market-board">
+      <div className="market-board-top">
+        <div><div className="eyebrow">INSTRUMENTS</div><h2>Available markets</h2></div>
+        <div className={`market-connection ${connection}`}>{connection === "live" ? <Wifi size={15}/> : <WifiOff size={15}/>} {connection === "live" ? "FEED CONNECTED" : connection.toUpperCase()}</div>
+      </div>
+      <div className="market-tabs">
+        {(["All", "Forex", "Synthetic Indices", "Commodities"] as Category[]).map((item) => <button key={item} className={category === item ? "selected" : ""} onClick={() => setCategory(item)}>{item}</button>)}
+      </div>
+      {error && <div className="market-error"><AlertCircle size={16}/>{error}</div>}
+      {symbols.length === 0 ? <div className="market-loading"><Activity size={20}/><strong>{connection === "connecting" ? "Connecting to Deriv market feed…" : "Waiting for market instruments…"}</strong><span>Market prices will appear when the feed responds.</span></div> : (
+        <div className="market-table-wrap"><table className="market-table"><thead><tr><th>INSTRUMENT</th><th>MARKET</th><th>LIVE PRICE</th><th>FEED</th></tr></thead><tbody>
+          {visible.map((item) => { const tick = ticks[item.symbol]; return <tr key={item.symbol}><td><strong>{item.display_name}</strong><small>{item.symbol}</small></td><td>{categoryOf(item) === "All" ? item.market_display_name || "Other" : categoryOf(item)}</td><td className="market-price">{tick ? formatQuote(tick.quote, item.pip) : "—"}</td><td><span className={tick ? "tick-live" : "tick-wait"}>{tick ? "LIVE" : "WAITING"}</span></td></tr>; })}
+        </tbody></table></div>
+      )}
+      {symbols.length > 0 && <div className="market-board-bottom"><span>Showing {visible.length} of {filtered.length} instruments</span><button onClick={() => setRefreshKey((value) => value + 1)}><RefreshCw size={13}/> Refresh feed</button></div>}
+    </section>
+  );
+}
