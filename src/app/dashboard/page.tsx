@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Bell, CircleCheck, Clock3, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowLeft, Bell, CircleCheck, Clock3, ShieldCheck, UserRound, CandlestickChart } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function readableStatus(value: string) {
@@ -40,7 +40,7 @@ export default async function DashboardPage() {
     <main className="dashboard-shell">
       <header className="dashboard-header">
         <Link className="brand" href="/"><span className="brand-mark">V</span><span>VANTEX</span></Link>
-        <div className="dashboard-user"><Bell size={15}/><span>{unreadCount} unread</span><UserRound size={16}/><span>{user.email}</span></div>
+        <div className="dashboard-user"><Link href="/markets"><CandlestickChart size={15}/> Markets</Link><Bell size={15}/><span>{unreadCount} unread</span><UserRound size={16}/><span>{user.email}</span></div>
       </header>
 
       <section className="dashboard-welcome">
