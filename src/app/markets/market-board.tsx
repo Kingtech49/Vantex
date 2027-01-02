@@ -28,7 +28,7 @@ function categoryOf(item: SymbolRow): Category {
 }
 function formatQuote(value: number, pip = 2) {
   const digits = Math.min(Math.max(pip, 2), 8);
-  return new Intl.NumberFormfunction PriceChart({ symbol, pip }: { symbol: string; pip: number }) {
+  return new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);\n}\n\nfunction PriceChart({ symbol, pip }: { symbol: string; pip: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ReturnType<typeof createChart> | null>(null);
   const seriesRef = useRef<any>(null);
