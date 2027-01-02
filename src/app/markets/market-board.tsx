@@ -130,11 +130,6 @@ function PriceChart({ symbol, pip }: { symbol: string; pip: number }) {
     </div>
   );
 }
-pan>{status === "live" ? "Updates from Deriv" : "Awaiting feed"}</span></div>
-    </div>
-  );
-}
-
 export default function MarketBoard() {
   const [symbols, setSymbols] = useState<SymbolRow[]>([]);
   const [ticks, setTicks] = useState<Record<string, Tick>>({});
