@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return clearCookies(NextResponse.redirect(new URL("/auth?next=/dashboard", url.origin)));
 
-  const clientId = process.env.DERIV_APP_ID;
+  const clientId = process.env.DERIV_CLIENT_ID || process.env.DERIV_APP_ID;
   if (!clientId) return clearCookies(NextResponse.redirect(new URL("/dashboard?deriv=configuration", url.origin)));
 
   try {
