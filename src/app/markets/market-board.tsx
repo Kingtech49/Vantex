@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CandlestickSeries, createChart, type UTCTimestamp } from "lightweight-charts";
+import { CandlestickSeries, createChart, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import { Activity, AlertCircle, RefreshCw, Wifi, WifiOff, TrendingUp } from "lucide-react";
 
 type SymbolRow = {
@@ -32,9 +32,10 @@ function formatQuote(value: number, pip = 2) {
 }
 
 function PriceChart({ symbol, pip }: { symbol: string; pip: number }) {
+  void pip;
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ReturnType<typeof createChart> | null>(null);
-  const seriesRef = useRef<any>(null);
+  const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const [period, setPeriod] = useState(300);
   const [status, setStatus] = useState<"loading" | "live" | "error">("loading");
   const [message, setMessage] = useState("");
