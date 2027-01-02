@@ -31,7 +31,7 @@ function formatQuote(value: number, pip = 2) {
   return new Intl.NumberFormfunction PriceChart({ symbol, pip }: { symbol: string; pip: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ReturnType<typeof createChart> | null>(null);
-  const seriesRef = useRef<ReturnType<ReturnType<typeof createChart>["addSeries"]> | null>(null);
+  const seriesRef = useRef<any>(null);
   const [period, setPeriod] = useState(300);
   const [status, setStatus] = useState<"loading" | "live" | "error">("loading");
   const [message, setMessage] = useState("");
@@ -122,7 +122,7 @@ function formatQuote(value: number, pip = 2) {
         <span className={status === "live" ? "tick-live" : "tick-wait"}>{status === "live" ? "CANDLE FEED LIVE" : status === "error" ? "CHART ERROR" : "LOADING CANDLES"}</span>
         <span>{status === "error" ? message : "Price scale · Time scale · Crosshair"}</span>
       </div>
-      <div ref={containerRef} className="vantex-lightweight-chart" role="img" aria-label={`TradingView Lightweight candlestick chart for ${symbol}`} />
+      <div ref={containerRef} className="vantex-lightweight-chart" style={{ height: 340, width: "100%" }} role="img" aria-label={`TradingView Lightweight candlestick chart for ${symbol}`} />
       <div className="vantex-chart-foot"><span>Deriv historical candles</span><span>{status === "live" ? "Streaming updates" : "Awaiting feed"}</span></div>
     </div>
   );
