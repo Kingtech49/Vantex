@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CandlestickSeries, createChart, type UTCTimestamp } from "lightweight-charts";
 import { Activity, AlertCircle, RefreshCw, Wifi, WifiOff, TrendingUp } from "lucide-react";
 
 type SymbolRow = {
@@ -27,21 +28,51 @@ function categoryOf(item: SymbolRow): Category {
 }
 function formatQuote(value: number, pip = 2) {
   const digits = Math.min(Math.max(pip, 2), 8);
-  return new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
-}
-
-function PriceChart({ symbol, pip }: { symbol: string; pip: number }) {
+  return new Intl.NumberFormfunction PriceChart({ symbol, pip }: { symbol: string; pip: number }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<ReturnType<typeof createChart> | null>(null);
+  const seriesRef = useRef<ReturnType<ReturnType<typeof createChart>["addSeries"]> | null>(null);
   const [period, setPeriod] = useState(300);
-  const [candles, setCandles] = useState<Candle[]>([]);
   const [status, setStatus] = useState<"loading" | "live" | "error">("loading");
   const [message, setMessage] = useState("");
+
   useEffect(() => {
-    if (!symbol) return;
+    const element = containerRef.current;
+    if (!element) return;
+    const chart = createChart(element, {
+      width: element.clientWidth,
+      height: 340,
+      layout: { background: { color: "#0b1220" }, textColor: "#9aa8bc" },
+      grid: { vertLines: { color: "rgba(148,163,184,.08)" }, horzLines: { color: "rgba(148,163,184,.08)" } },
+      rightPriceScale: { borderColor: "rgba(148,163,184,.18)" },
+      timeScale: { borderColor: "rgba(148,163,184,.18)", timeVisible: true, secondsVisible: false },
+      crosshair: { mode: 1 },
+    });
+    const series = chart.addSeries(CandlestickSeries, {
+      upColor: "#16c784", downColor: "#ea3943",
+      borderUpColor: "#16c784", borderDownColor: "#ea3943",
+      wickUpColor: "#16c784", wickDownColor: "#ea3943",
+    });
+    chartRef.current = chart;
+    seriesRef.current = series;
+    const resize = () => chart.applyOptions({ width: element.clientWidth });
+    window.addEventListener("resize", resize);
+    return () => {
+      window.removeEventListener("resize", resize);
+      chart.remove();
+      chartRef.current = null;
+      seriesRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!symbol || !seriesRef.current) return;
     let socket: WebSocket | null = null;
     let cancelled = false;
-    setCandles([]);
     setStatus("loading");
     setMessage("");
+    seriesRef.current.setData([]);
+    chartRef.current?.timeScale().fitContent();
     try {
       socket = new WebSocket("wss://api.derivws.com/trading/v1/options/ws/public");
       socket.onopen = () => socket?.send(JSON.stringify({
@@ -51,49 +82,52 @@ function PriceChart({ symbol, pip }: { symbol: string; pip: number }) {
       socket.onmessage = (event) => {
         let data: DerivMessage;
         try { data = JSON.parse(event.data); } catch { return; }
-        if (data.error) { setStatus("error"); setMessage(data.error.message || "Chart data unavailable."); return; }
-        if (data.candles?.length) { setCandles(data.candles.slice(-100)); setStatus("live"); }
+        if (data.error) {
+          if (!cancelled) { setStatus("error"); setMessage(data.error.message || "Chart data unavailable."); }
+          return;
+        }
+        if (data.candles?.length) {
+          const rows = data.candles.map(c => ({
+            time: c.epoch as UTCTimestamp, open: c.open, high: c.high, low: c.low, close: c.close
+          }));
+          seriesRef.current?.setData(rows);
+          chartRef.current?.timeScale().fitContent();
+          setStatus("live");
+        }
         if (data.candle) {
-          setCandles((old) => {
-            const next = [...old];
-            const last = next[next.length - 1];
-            if (last?.epoch === data.candle!.epoch) next[next.length - 1] = data.candle!;
-            else next.push(data.candle!);
-            return next.slice(-100);
+          const c = data.candle;
+          seriesRef.current?.update({
+            time: c.epoch as UTCTimestamp, open: c.open, high: c.high, low: c.low, close: c.close
           });
           setStatus("live");
         }
       };
-      socket.onerror = () => { if (!cancelled) { setStatus("error"); setMessage("Could not connect to the chart feed."); } };
-    } catch { setStatus("error"); setMessage("WebSocket is unavailable in this browser."); }
+      socket.onerror = () => {
+        if (!cancelled) { setStatus("error"); setMessage("Could not connect to the Deriv chart feed."); }
+      };
+    } catch {
+      setStatus("error");
+      setMessage("WebSocket is unavailable in this browser.");
+    }
     return () => { cancelled = true; socket?.close(); };
   }, [symbol, period]);
-
-  const chart = useMemo(() => {
-    if (!candles.length) return null;
-    const min = Math.min(...candles.map(c => c.low));
-    const max = Math.max(...candles.map(c => c.high));
-    const range = max - min || Math.abs(max) * 0.001 || 1;
-    const y = (v: number) => 286 - ((v - min) / range) * 258;
-    const step = 980 / candles.length;
-    return { min, max, y, step, bars: candles.map((c, i) => {
-      const x = 10 + i * step + step / 2;
-      return { x, open: y(c.open), close: y(c.close), high: y(c.high), low: y(c.low), up: c.close >= c.open };
-    }) };
-  }, [candles]);
 
   return (
     <div className="vantex-chart">
       <div className="vantex-chart-head">
-        <div><div className="eyebrow">PRICE CHART</div><strong>{symbol}</strong></div>
+        <div><div className="eyebrow">TRADINGVIEW LIGHTWEIGHT CHART</div><strong>{symbol}</strong></div>
         <div className="vantex-timeframes">{intervals.map(item => <button key={item.value} className={period === item.value ? "selected" : ""} onClick={() => setPeriod(item.value)}>{item.label}</button>)}</div>
       </div>
-      <div className="vantex-chart-status"><span className={status === "live" ? "tick-live" : "tick-wait"}>{status === "live" ? "CANDLE FEED LIVE" : status === "error" ? "CHART ERROR" : "LOADING CANDLES"}</span>{candles.length > 0 && <span>Latest: {formatQuote(candles[candles.length - 1].close, pip)}</span>}</div>
-      {chart ? <svg className="vantex-candle-svg" viewBox="0 0 1000 310" role="img" aria-label={`Candlestick chart for ${symbol}`}>
-        {[35, 100, 165, 230, 295].map(y => <line key={y} x1="0" x2="1000" y1={y} y2={y} stroke="currentColor" opacity=".10" strokeDasharray="4 6" />)}
-        {chart.bars.map((b, i) => <g key={i} stroke={b.up ? "#16c784" : "#ea3943"} fill={b.up ? "#16c784" : "#ea3943"}><line x1={b.x} x2={b.x} y1={b.high} y2={b.low} strokeWidth="2"/><rect x={b.x - Math.max(2, chart.step * .29)} y={Math.min(b.open,b.close)} width={Math.max(3,chart.step * .58)} height={Math.max(1,Math.abs(b.close-b.open))}/></g>)}
-      </svg> : <div className="vantex-chart-empty"><Activity size={19}/>{message || "Waiting for historical candle data from Deriv…"}</div>}
-      <div className="vantex-chart-foot"><span>100-candle view</span><span>{status === "live" ? "Updates from Deriv" : "Awaiting feed"}</span></div>
+      <div className="vantex-chart-status">
+        <span className={status === "live" ? "tick-live" : "tick-wait"}>{status === "live" ? "CANDLE FEED LIVE" : status === "error" ? "CHART ERROR" : "LOADING CANDLES"}</span>
+        <span>{status === "error" ? message : "Price scale · Time scale · Crosshair"}</span>
+      </div>
+      <div ref={containerRef} className="vantex-lightweight-chart" role="img" aria-label={`TradingView Lightweight candlestick chart for ${symbol}`} />
+      <div className="vantex-chart-foot"><span>Deriv historical candles</span><span>{status === "live" ? "Streaming updates" : "Awaiting feed"}</span></div>
+    </div>
+  );
+}
+pan>{status === "live" ? "Updates from Deriv" : "Awaiting feed"}</span></div>
     </div>
   );
 }
